@@ -2,13 +2,10 @@ import tkinter as tk
 from tkinter import ttk
 
 
-class GoalsAndStreaksPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Goals & Streaks")
-        self.geometry("900x620")
-        self.minsize(760, 540)
+class GoalsAndStreaksPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
 
         self.daily_minutes_goal = tk.IntVar(value=10)
@@ -39,7 +36,7 @@ class GoalsAndStreaksPage(tk.Tk):
         ttk.Button(
             header,
             text="Back",
-            command=self.destroy,
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         tk.Label(
@@ -268,5 +265,8 @@ class GoalsAndStreaksPage(tk.Tk):
 
 
 if __name__ == "__main__":
-    app = GoalsAndStreaksPage()
-    app.mainloop()
+    root = tk.Tk()
+    root.title("Test - Goals & Streaks")
+    page = GoalsAndStreaksPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()

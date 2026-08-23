@@ -26,13 +26,10 @@ VOCABULARY_WORDS = [
 ]
 
 
-class VocabularyBuilderPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Vocabulary Builder")
-        self.geometry("900x620")
-        self.minsize(760, 540)
+class VocabularyBuilderPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
 
         self.current_index = 0
@@ -59,7 +56,7 @@ class VocabularyBuilderPage(tk.Tk):
         ttk.Button(
             header,
             text="Back",
-            command=self.destroy,
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         tk.Label(
@@ -217,5 +214,7 @@ class VocabularyBuilderPage(tk.Tk):
 
 
 if __name__ == "__main__":
-    app = VocabularyBuilderPage()
-    app.mainloop()
+    root = tk.Tk()
+    page = VocabularyBuilderPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()

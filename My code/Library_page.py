@@ -38,13 +38,10 @@ STORIES = [
 ]
 
 
-class StoryLibraryPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Story Library")
-        self.geometry("940x640")
-        self.minsize(780, 560)
+class StoryLibraryPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
 
         self.topic_filter = tk.StringVar(value="All")
@@ -71,7 +68,7 @@ class StoryLibraryPage(tk.Tk):
         ttk.Button(
             header,
             text="Back",
-            command=self.destroy,
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         tk.Label(
@@ -247,11 +244,21 @@ class StoryLibraryPage(tk.Tk):
         self.render_stories()
 
     def open_story(self, story):
+        # Load the story into the coach page and navigate there.
         self.status_label.config(
             text=f"Opening '{story['title']}' for Level {story['level']} practice."
         )
+        try:
+            coach = self.controller.frames.get("AIReadingCoachPage")
+            if coach and hasattr(coach, "load_passage"):
+                coach.load_passage(story)
+        except Exception:
+            pass
+        self.controller.show_frame("AIReadingCoachPage")
 
 
 if __name__ == "__main__":
-    app = StoryLibraryPage()
-    app.mainloop()
+    root = tk.Tk()
+    page = StoryLibraryPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()

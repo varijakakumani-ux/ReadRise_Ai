@@ -1,34 +1,32 @@
 import tkinter as tk
 from tkinter import ttk
+from ui_helpers import BG, CARD_BG, ACCENT, PANEL, configure_root
 
 
-class ReadRiseFrontPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI")
-        self.geometry("900x600")
-        self.minsize(760, 520)
+class ReadRiseFrontPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
         self._build_page()
 
     def _build_page(self):
-        container = tk.Frame(self, bg="#f5f7fb")
+        container = tk.Frame(self, bg=BG)
         container.pack(fill="both", expand=True, padx=40, pady=32)
 
-        nav = tk.Frame(container, bg="#f5f7fb")
+        nav = tk.Frame(container, bg=BG)
         nav.pack(fill="x")
 
         logo = tk.Label(
             nav,
             text="ReadRise AI",
-            bg="#f5f7fb",
+            bg=BG,
             fg="#1f2a44",
             font=("Segoe UI", 22, "bold"),
         )
         logo.pack(side="left")
 
-        start_button = ttk.Button(nav, text="Start Reading")
+        start_button = ttk.Button(nav, text="Start Reading", command=lambda: self.controller.show_frame("ReadingAssessmentPage"))
         start_button.pack(side="right")
 
         hero = tk.Frame(container, bg="#f5f7fb")
@@ -76,6 +74,7 @@ class ReadRiseFrontPage(tk.Tk):
             pady=12,
             font=("Segoe UI", 12, "bold"),
             cursor="hand2",
+            command=lambda: self.controller.show_frame("AIReadingCoachPage"),
         )
         primary.pack(side="left")
 
@@ -90,10 +89,11 @@ class ReadRiseFrontPage(tk.Tk):
             pady=12,
             font=("Segoe UI", 12, "bold"),
             cursor="hand2",
+            command=lambda: self.controller.show_frame("ProgressDashboardPage"),
         )
         secondary.pack(side="left", padx=(12, 0))
 
-        right = tk.Frame(hero, bg="#eef2ff", padx=26, pady=26)
+        right = tk.Frame(hero, bg=PANEL, padx=26, pady=26)
         right.pack(side="right", fill="y", padx=(36, 0))
 
         card_title = tk.Label(
@@ -134,8 +134,8 @@ class ReadRiseFrontPage(tk.Tk):
         coach = tk.Label(
             right,
             text="AI Coach: Look for the main idea, then prove it with one clue.",
-            bg="#eef2ff",
-            fg="#4338ca",
+            bg=PANEL,
+            fg=ACCENT,
             wraplength=260,
             justify="left",
             font=("Segoe UI", 12),
@@ -144,5 +144,57 @@ class ReadRiseFrontPage(tk.Tk):
 
 
 if __name__ == "__main__":
-    app = ReadRiseFrontPage()
+    # Use an application controller that manages multiple pages/frames.
+    from Goals_and_streaks import GoalsAndStreaksPage
+    from Assessment_page import ReadingAssessmentPage
+    from Coach_page import AIReadingCoachPage
+    from Library_page import StoryLibraryPage
+    from Dash_board import ProgressDashboardPage
+    from Vocab_builder import VocabularyBuilderPage
+
+    class App(tk.Tk):
+        def __init__(self):
+            super().__init__()
+            configure_root(self)
+
+            # Top navigation bar shared across pages
+            nav = tk.Frame(self, bg=BG, padx=12, pady=8)
+            nav.pack(fill="x")
+
+            def nav_btn(text, target):
+                return ttk.Button(nav, text=text, command=lambda: self.show_frame(target))
+
+            nav_btn("Home", "ReadRiseFrontPage").pack(side="left", padx=6)
+            nav_btn("Library", "StoryLibraryPage").pack(side="left", padx=6)
+            nav_btn("Coach", "AIReadingCoachPage").pack(side="left", padx=6)
+            nav_btn("Vocab", "VocabularyBuilderPage").pack(side="left", padx=6)
+            nav_btn("Progress", "ProgressDashboardPage").pack(side="left", padx=6)
+            nav_btn("Goals", "GoalsAndStreaksPage").pack(side="left", padx=6)
+            nav_btn("Assessment", "ReadingAssessmentPage").pack(side="left", padx=6)
+
+            container = tk.Frame(self)
+            container.pack(fill="both", expand=True)
+            container.grid_rowconfigure(0, weight=1)
+            container.grid_columnconfigure(0, weight=1)
+
+            self.frames = {}
+            for F in (
+                ReadRiseFrontPage,
+                GoalsAndStreaksPage,
+                ReadingAssessmentPage,
+                AIReadingCoachPage,
+                StoryLibraryPage,
+                ProgressDashboardPage,
+                VocabularyBuilderPage,
+            ):
+                page = F(container, self)
+                page.grid(row=0, column=0, sticky="nsew")
+                self.frames[F.__name__] = page
+
+        def show_frame(self, name: str):
+            frame = self.frames.get(name)
+            if frame:
+                frame.tkraise()
+
+    app = App()
     app.mainloop()

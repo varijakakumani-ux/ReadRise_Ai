@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 import random
+from ui_helpers import BG, PANEL, ACCENT
 
 
 PASSAGES = {
@@ -37,14 +38,11 @@ PASSAGES = {
 }
 
 
-class AIReadingCoachPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Reading Coach")
-        self.geometry("900x620")
-        self.minsize(760, 540)
-        self.configure(bg="#f5f7fb")
+class AIReadingCoachPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
+        self.configure(bg=BG)
 
         self.topic_var = tk.StringVar(value="Nature")
         self.level_var = tk.IntVar(value=4)
@@ -73,6 +71,12 @@ class AIReadingCoachPage(tk.Tk):
             text="Generate New Passage",
             command=self.generate_passage,
         ).pack(side="right")
+
+        ttk.Button(
+            header,
+            text="Back",
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+        ).pack(side="right", padx=(8, 0))
 
         main = tk.Frame(container, bg="#f5f7fb")
         main.pack(fill="both", expand=True, pady=(28, 0))
@@ -266,7 +270,28 @@ class AIReadingCoachPage(tk.Tk):
 
         self.feedback_label.config(text=f"AI Coach: {feedback}")
 
+    def load_passage(self, story):
+        # Accept a story dict from the library and load into the coach page.
+        self.topic_var.set(story.get("topic", "Nature"))
+        self.level_var.set(story.get("level", 4))
+        self.current_passage = {
+            "title": story.get("title", "Practice Passage"),
+            "text": story.get("description", ""),
+            "coach": f"Practice {story.get('skill', '')} with this passage.",
+        }
+        # Re-render fields similar to generate_passage
+        self.title_label.config(text=self.current_passage["title"])
+        self.level_label.config(text=f"Level {self.level_var.get()} Reading Practice")
+        self.coach_tip.config(text=f"Coach Tip: {self.current_passage['coach']}")
+        self.passage_text.config(state="normal")
+        self.passage_text.delete("1.0", tk.END)
+        self.passage_text.insert("1.0", self.current_passage["text"])
+        self.passage_text.config(state="disabled")
+        self.feedback_label.config(text="")
+
 
 if __name__ == "__main__":
-    app = AIReadingCoachPage()
-    app.mainloop()
+    root = tk.Tk()
+    page = AIReadingCoachPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()

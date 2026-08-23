@@ -2,13 +2,10 @@ import tkinter as tk
 from tkinter import ttk
 
 
-class ProgressDashboardPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Progress Dashboard")
-        self.geometry("900x620")
-        self.minsize(760, 540)
+class ProgressDashboardPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
 
         self.stories_completed = 3
@@ -36,7 +33,7 @@ class ProgressDashboardPage(tk.Tk):
         ttk.Button(
             header,
             text="Back to Home",
-            command=self.destroy,
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         subtitle = tk.Label(
@@ -235,5 +232,7 @@ class ProgressDashboardPage(tk.Tk):
 
 
 if __name__ == "__main__":
-    app = ProgressDashboardPage()
-    app.mainloop()
+    root = tk.Tk()
+    page = ProgressDashboardPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()

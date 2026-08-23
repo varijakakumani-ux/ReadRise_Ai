@@ -36,13 +36,10 @@ QUESTIONS = [
 ]
 
 
-class ReadingAssessmentPage(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("ReadRise AI - Reading Assessment")
-        self.geometry("900x620")
-        self.minsize(760, 540)
+class ReadingAssessmentPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent)
+        self.controller = controller
         self.configure(bg="#f5f7fb")
 
         self.current_question = 0
@@ -70,7 +67,7 @@ class ReadingAssessmentPage(tk.Tk):
         ttk.Button(
             header,
             text="Back",
-            command=self.destroy,
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         self.progress_label = tk.Label(
@@ -270,11 +267,13 @@ class ReadingAssessmentPage(tk.Tk):
             padx=24,
             pady=12,
             font=("Segoe UI", 12, "bold"),
-            command=self.destroy,
+            command=lambda: controller.show_frame("ReadRiseFrontPage"),
             cursor="hand2",
         ).pack(anchor="w")
 
 
 if __name__ == "__main__":
-    app = ReadingAssessmentPage()
-    app.mainloop()
+    root = tk.Tk()
+    page = ReadingAssessmentPage(root, root)
+    page.pack(fill="both", expand=True)
+    root.mainloop()
