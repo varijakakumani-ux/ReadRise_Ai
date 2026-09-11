@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
 from ui_helpers import BG, CARD_BG, ACCENT, PANEL, configure_root
+from progress_data import load_progress
 
 
 class ReadRiseFrontPage(tk.Frame):
@@ -106,11 +107,12 @@ class ReadRiseFrontPage(tk.Frame):
         card_title.pack(anchor="w")
 
         stats = [
-            ("Stories Completed", "3"),
-            ("Words Learned", "18"),
+            ("Stories Completed", "0"),
+            ("Words Learned", "0"),
             ("Reading Level", "Level 4"),
         ]
 
+        self.stat_value_labels = {}
         for label, value in stats:
             row = tk.Frame(right, bg="white", padx=18, pady=14)
             row.pack(fill="x", pady=10)
@@ -123,13 +125,15 @@ class ReadRiseFrontPage(tk.Frame):
                 font=("Segoe UI", 11),
             ).pack(anchor="w")
 
-            tk.Label(
+            value_label = tk.Label(
                 row,
                 text=value,
                 bg="white",
                 fg="#111827",
                 font=("Segoe UI", 20, "bold"),
-            ).pack(anchor="w")
+            )
+            value_label.pack(anchor="w")
+            self.stat_value_labels[label] = value_label
 
         coach = tk.Label(
             right,
@@ -141,6 +145,19 @@ class ReadRiseFrontPage(tk.Frame):
             font=("Segoe UI", 12),
         )
         coach.pack(anchor="w", pady=(16, 0))
+        self.refresh_page()
+
+    def refresh_page(self):
+        progress = load_progress()
+        self.stat_value_labels["Stories Completed"].config(
+            text=str(progress["stories_completed"])
+        )
+        self.stat_value_labels["Words Learned"].config(
+            text=str(len(progress["words_learned"]))
+        )
+        self.stat_value_labels["Reading Level"].config(
+            text=f"Level {progress['reading_level']}"
+        )
 
 
 if __name__ == "__main__":
@@ -194,6 +211,8 @@ if __name__ == "__main__":
         def show_frame(self, name: str):
             frame = self.frames.get(name)
             if frame:
+                if hasattr(frame, "refresh_page"):
+                    frame.refresh_page()
                 frame.tkraise()
 
     app = App()

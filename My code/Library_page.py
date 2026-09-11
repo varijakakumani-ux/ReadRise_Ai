@@ -68,7 +68,7 @@ class StoryLibraryPage(tk.Frame):
         ttk.Button(
             header,
             text="Back",
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         tk.Label(

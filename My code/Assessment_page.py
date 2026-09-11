@@ -1,5 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from ai_service import generate_quiz
+from progress_data import record_assessment
 
 
 QUESTIONS = [
@@ -44,6 +46,7 @@ class ReadingAssessmentPage(tk.Frame):
 
         self.current_question = 0
         self.score = 0
+        self.questions = generate_quiz(topic="Nature", level=4, skill="text evidence")
         self.selected_answer = tk.IntVar(value=-1)
 
         self._build_page()
@@ -67,7 +70,7 @@ class ReadingAssessmentPage(tk.Frame):
         ttk.Button(
             header,
             text="Back",
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         self.progress_label = tk.Label(
@@ -81,7 +84,7 @@ class ReadingAssessmentPage(tk.Frame):
 
         self.progress_bar = ttk.Progressbar(
             self.container,
-            maximum=len(QUESTIONS),
+            maximum=len(self.questions),
             value=0,
         )
         self.progress_bar.pack(fill="x", pady=(0, 28))
@@ -134,7 +137,7 @@ class ReadingAssessmentPage(tk.Frame):
         self.next_button.pack(side="right")
 
     def show_question(self):
-        question_data = QUESTIONS[self.current_question]
+        question_data = self.questions[self.current_question]
 
         self.selected_answer.set(-1)
         self.feedback_label.config(text="")
@@ -198,7 +201,7 @@ class ReadingAssessmentPage(tk.Frame):
     def next_question(self):
         self.current_question += 1
 
-        if self.current_question >= len(QUESTIONS):
+        if self.current_question >= len(self.questions):
             self.show_results()
         else:
             self.show_question()
@@ -218,21 +221,31 @@ class ReadingAssessmentPage(tk.Frame):
         result_card = tk.Frame(self.container, bg="white", padx=30, pady=30)
         result_card.pack(fill="both", expand=True, pady=(28, 0))
 
-        percent = int((self.score / len(QUESTIONS)) * 100)
+        percent = int((self.score / len(self.questions)) * 100)
 
         if percent >= 85:
             level = "Ready for Level 5"
+            numeric_level = 5
             suggestion = "Try harder passages and keep proving your answers with evidence."
         elif percent >= 60:
             level = "Practicing Level 4"
+            numeric_level = 4
             suggestion = "Stay at this level and reread the paragraph with the strongest clue."
         else:
             level = "Build Confidence at Level 3"
+            numeric_level = 3
             suggestion = "Try shorter passages and answer one question at a time."
+
+        record_assessment(
+            score=self.score,
+            total=len(self.questions),
+            reading_level=numeric_level,
+            skill="text evidence",
+        )
 
         tk.Label(
             result_card,
-            text=f"{self.score} of {len(QUESTIONS)} correct",
+            text=f"{self.score} of {len(self.questions)} correct",
             bg="white",
             fg="#4f46e5",
             font=("Segoe UI", 34, "bold"),
@@ -267,7 +280,7 @@ class ReadingAssessmentPage(tk.Frame):
             padx=24,
             pady=12,
             font=("Segoe UI", 12, "bold"),
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
             cursor="hand2",
         ).pack(anchor="w")
 

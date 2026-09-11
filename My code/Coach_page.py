@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import ttk
 import random
 from ui_helpers import BG, PANEL, ACCENT
+from ai_service import TOPICS, coach_feedback, generate_passage as make_ai_passage
+from progress_data import record_story
 
 
 PASSAGES = {
@@ -47,6 +49,7 @@ class AIReadingCoachPage(tk.Frame):
         self.topic_var = tk.StringVar(value="Nature")
         self.level_var = tk.IntVar(value=4)
         self.current_passage = None
+        self.story_saved = False
 
         self._build_page()
         self.generate_passage()
@@ -75,7 +78,7 @@ class AIReadingCoachPage(tk.Frame):
         ttk.Button(
             header,
             text="Back",
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right", padx=(8, 0))
 
         main = tk.Frame(container, bg="#f5f7fb")
@@ -103,7 +106,7 @@ class AIReadingCoachPage(tk.Frame):
         topic_menu = ttk.Combobox(
             sidebar,
             textvariable=self.topic_var,
-            values=list(PASSAGES.keys()),
+            values=list(TOPICS.keys()),
             state="readonly",
             width=20,
         )
@@ -220,10 +223,32 @@ class AIReadingCoachPage(tk.Frame):
         )
         self.feedback_label.pack(anchor="w", pady=(14, 0))
 
+        tk.Button(
+            content,
+            text="Mark Story Complete",
+            bg="#059669",
+            fg="white",
+            activebackground="#047857",
+            activeforeground="white",
+            relief="flat",
+            padx=18,
+            pady=10,
+            font=("Segoe UI", 11, "bold"),
+            command=self.mark_story_complete,
+            cursor="hand2",
+        ).pack(anchor="e", pady=(16, 0))
+
     def generate_passage(self):
         topic = self.topic_var.get()
-        passage = PASSAGES[topic]
+        story = make_ai_passage(topic=topic, level=self.level_var.get(), skill="main idea")
+        passage = {
+            "title": story["title"],
+            "text": story["passage"],
+            "coach": story["coach_tip"],
+            "vocabulary": story["vocabulary"],
+        }
         self.current_passage = passage
+        self.story_saved = False
 
         level = self.level_var.get()
 
@@ -248,37 +273,42 @@ class AIReadingCoachPage(tk.Frame):
         self.feedback_label.config(text="")
 
     def give_feedback(self):
-        answer = self.answer_entry.get("1.0", tk.END).strip().lower()
+        answer = self.answer_entry.get("1.0", tk.END).strip()
+        passage = self.current_passage["text"] if self.current_passage else ""
 
-        if not answer:
-            feedback = "Try writing one sentence about the main idea first."
-        elif "because" in answer or "clue" in answer or "evidence" in answer:
-            feedback = (
-                "Nice work. You are using evidence language. "
-                "Now make your answer stronger by naming one exact detail from the passage."
-            )
-        elif len(answer.split()) < 6:
-            feedback = (
-                "Good start. Add more detail by explaining what happened "
-                "and why it matters."
-            )
-        else:
-            feedback = (
-                "That sounds like a thoughtful main idea. "
-                "Now add a clue from the text to prove it."
-            )
+        feedback = coach_feedback(passage, answer)
 
         self.feedback_label.config(text=f"AI Coach: {feedback}")
+
+    def mark_story_complete(self):
+        if not self.current_passage or self.story_saved:
+            return
+
+        record_story(
+            title=self.current_passage["title"],
+            vocabulary=self.current_passage.get("vocabulary", []),
+            level=self.level_var.get(),
+            skill="main idea",
+        )
+        self.story_saved = True
+        self.feedback_label.config(text="Progress saved: story completed.")
 
     def load_passage(self, story):
         # Accept a story dict from the library and load into the coach page.
         self.topic_var.set(story.get("topic", "Nature"))
         self.level_var.set(story.get("level", 4))
+        generated = make_ai_passage(
+            topic=story.get("topic", "Nature"),
+            level=story.get("level", 4),
+            skill=story.get("skill", "main idea"),
+        )
         self.current_passage = {
             "title": story.get("title", "Practice Passage"),
-            "text": story.get("description", ""),
-            "coach": f"Practice {story.get('skill', '')} with this passage.",
+            "text": generated["passage"],
+            "coach": generated["coach_tip"],
+            "vocabulary": generated["vocabulary"],
         }
+        self.story_saved = False
         # Re-render fields similar to generate_passage
         self.title_label.config(text=self.current_passage["title"])
         self.level_label.config(text=f"Level {self.level_var.get()} Reading Practice")

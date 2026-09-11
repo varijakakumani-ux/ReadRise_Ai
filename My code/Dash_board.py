@@ -1,25 +1,31 @@
 import tkinter as tk
 from tkinter import ttk
 
+from progress_data import load_progress
+
 
 class ProgressDashboardPage(tk.Frame):
     def __init__(self, parent, controller):
         super().__init__(parent)
         self.controller = controller
         self.configure(bg="#f5f7fb")
-
-        self.stories_completed = 3
-        self.words_learned = 18
-        self.reading_level = 4
-        self.weekly_goal = 5
-
+        self.content = None
         self._build_page()
 
     def _build_page(self):
-        container = tk.Frame(self, bg="#f5f7fb")
-        container.pack(fill="both", expand=True, padx=36, pady=28)
+        if self.content is not None:
+            self.content.destroy()
 
-        header = tk.Frame(container, bg="#f5f7fb")
+        self.content = tk.Frame(self, bg="#f5f7fb")
+        self.content.pack(fill="both", expand=True, padx=36, pady=28)
+
+        progress = load_progress()
+        stories_completed = progress["stories_completed"]
+        words_learned = len(progress["words_learned"])
+        reading_level = progress["reading_level"]
+        weekly_goal = max(progress["weekly_goal"], 1)
+
+        header = tk.Frame(self.content, bg="#f5f7fb")
         header.pack(fill="x")
 
         tk.Label(
@@ -33,49 +39,49 @@ class ProgressDashboardPage(tk.Frame):
         ttk.Button(
             header,
             text="Back to Home",
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
-        subtitle = tk.Label(
-            container,
+        tk.Label(
+            self.content,
             text="Track your reading growth and see what to practice next.",
             bg="#f5f7fb",
             fg="#4b5563",
             font=("Segoe UI", 14),
-        )
-        subtitle.pack(anchor="w", pady=(8, 26))
+        ).pack(anchor="w", pady=(8, 26))
 
-        stats = tk.Frame(container, bg="#f5f7fb")
+        stats = tk.Frame(self.content, bg="#f5f7fb")
         stats.pack(fill="x")
 
+        stories_left = max(weekly_goal - stories_completed, 0)
         self._stat_card(
             stats,
-            title="Stories Completed",
-            value=str(self.stories_completed),
-            detail=f"{self.weekly_goal - self.stories_completed} more to reach your weekly goal",
-            color="#eef2ff",
-            accent="#4f46e5",
+            "Stories Completed",
+            str(stories_completed),
+            f"{stories_left} more to reach your weekly goal",
+            "#eef2ff",
+            "#4f46e5",
         ).pack(side="left", fill="x", expand=True, padx=(0, 12))
 
         self._stat_card(
             stats,
-            title="Words Learned",
-            value=str(self.words_learned),
-            detail="Vocabulary is growing steadily",
-            color="#ecfdf5",
-            accent="#059669",
+            "Words Learned",
+            str(words_learned),
+            "Vocabulary grows when you finish stories and flashcards",
+            "#ecfdf5",
+            "#059669",
         ).pack(side="left", fill="x", expand=True, padx=12)
 
         self._stat_card(
             stats,
-            title="Reading Level",
-            value=f"Level {self.reading_level}",
-            detail="Practicing main idea and evidence",
-            color="#fff7ed",
-            accent="#ea580c",
+            "Reading Level",
+            f"Level {reading_level}",
+            f"Last practice skill: {progress['last_skill']}",
+            "#fff7ed",
+            "#ea580c",
         ).pack(side="left", fill="x", expand=True, padx=(12, 0))
 
-        lower = tk.Frame(container, bg="#f5f7fb")
+        lower = tk.Frame(self.content, bg="#f5f7fb")
         lower.pack(fill="both", expand=True, pady=(30, 0))
 
         left_panel = tk.Frame(lower, bg="white", padx=24, pady=22)
@@ -89,7 +95,7 @@ class ProgressDashboardPage(tk.Frame):
             font=("Segoe UI", 22, "bold"),
         ).pack(anchor="w")
 
-        progress_value = self.stories_completed / self.weekly_goal
+        progress_value = min(stories_completed / weekly_goal, 1)
 
         style = ttk.Style()
         style.theme_use("default")
@@ -100,17 +106,16 @@ class ProgressDashboardPage(tk.Frame):
             thickness=18,
         )
 
-        progress = ttk.Progressbar(
+        ttk.Progressbar(
             left_panel,
             style="Reading.Horizontal.TProgressbar",
             value=progress_value * 100,
             maximum=100,
-        )
-        progress.pack(fill="x", pady=(18, 8))
+        ).pack(fill="x", pady=(18, 8))
 
         tk.Label(
             left_panel,
-            text=f"{self.stories_completed} of {self.weekly_goal} stories completed",
+            text=f"{stories_completed} of {weekly_goal} stories completed",
             bg="white",
             fg="#4b5563",
             font=("Segoe UI", 12),
@@ -124,11 +129,8 @@ class ProgressDashboardPage(tk.Frame):
             font=("Segoe UI", 18, "bold"),
         ).pack(anchor="w", pady=(32, 14))
 
-        activities = [
-            "Completed The Signal From Mars",
-            "Learned 5 new vocabulary words",
-            "Practiced text evidence",
-            "Moved up to Level 4",
+        activities = progress["recent_activity"] or [
+            "No activity yet. Complete a story or vocabulary card to begin."
         ]
 
         for activity in activities:
@@ -154,15 +156,9 @@ class ProgressDashboardPage(tk.Frame):
             font=("Segoe UI", 22, "bold"),
         ).pack(anchor="w")
 
-        suggestion = (
-            "You are doing well with main idea questions. "
-            "Next, practice using exact evidence from the passage. "
-            "Try answering with: 'I know this because the text says...'"
-        )
-
         tk.Label(
             right_panel,
-            text=suggestion,
+            text=self._coach_suggestion(progress),
             bg="#eef2ff",
             fg="#3730a3",
             wraplength=310,
@@ -172,32 +168,24 @@ class ProgressDashboardPage(tk.Frame):
 
         tk.Label(
             right_panel,
-            text="Skills Practiced",
+            text="Words Learned",
             bg="#eef2ff",
             fg="#312e81",
             font=("Segoe UI", 17, "bold"),
         ).pack(anchor="w", pady=(8, 12))
 
-        skills = [
-            ("Main Idea", 85),
-            ("Vocabulary", 70),
-            ("Text Evidence", 55),
-        ]
-
-        for skill, score in skills:
+        words = progress["words_learned"][-6:] or ["Start with evidence"]
+        for word in words:
             tk.Label(
                 right_panel,
-                text=f"{skill}: {score}%",
+                text=word,
                 bg="#eef2ff",
                 fg="#111827",
                 font=("Segoe UI", 12, "bold"),
-            ).pack(anchor="w", pady=(8, 3))
+            ).pack(anchor="w", pady=3)
 
-            ttk.Progressbar(
-                right_panel,
-                value=score,
-                maximum=100,
-            ).pack(fill="x")
+    def refresh_page(self):
+        self._build_page()
 
     def _stat_card(self, parent, title, value, detail, color, accent):
         card = tk.Frame(parent, bg=color, padx=20, pady=18)
@@ -223,12 +211,22 @@ class ProgressDashboardPage(tk.Frame):
             text=detail,
             bg=color,
             fg="#4b5563",
-            wraplength=200,
+            wraplength=210,
             justify="left",
             font=("Segoe UI", 10),
         ).pack(anchor="w")
 
         return card
+
+    def _coach_suggestion(self, progress):
+        if progress["stories_completed"] == 0:
+            return "Start with one coach passage. After you complete it, this dashboard will update automatically."
+
+        if progress["stories_completed"] < progress["weekly_goal"]:
+            remaining = progress["weekly_goal"] - progress["stories_completed"]
+            return f"You are making progress. Complete {remaining} more story this week and keep practicing {progress['last_skill']}."
+
+        return "Weekly goal reached. Try a harder passage or review your newest vocabulary words."
 
 
 if __name__ == "__main__":

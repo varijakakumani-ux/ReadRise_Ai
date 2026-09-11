@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk
+from progress_data import load_progress, update_goal
 
 
 class GoalsAndStreaksPage(tk.Frame):
@@ -11,9 +12,11 @@ class GoalsAndStreaksPage(tk.Frame):
         self.daily_minutes_goal = tk.IntVar(value=10)
         self.weekly_story_goal = tk.IntVar(value=5)
 
+        progress = load_progress()
+        self.weekly_story_goal.set(progress["weekly_goal"])
         self.minutes_read_today = 7
-        self.stories_this_week = 3
-        self.current_streak = 4
+        self.stories_this_week = progress["stories_completed"]
+        self.current_streak = progress["streak"]
         self.best_streak = 9
 
         self._build_page()
@@ -36,7 +39,7 @@ class GoalsAndStreaksPage(tk.Frame):
         ttk.Button(
             header,
             text="Back",
-            command=lambda: controller.show_frame("ReadRiseFrontPage"),
+            command=lambda: self.controller.show_frame("ReadRiseFrontPage"),
         ).pack(side="right")
 
         tk.Label(
@@ -260,6 +263,7 @@ class GoalsAndStreaksPage(tk.Frame):
         )
 
     def save_goals(self):
+        update_goal(self.weekly_story_goal.get())
         self.status_label.config(text="Goals saved.")
         self.plan_label.config(text=self._coach_plan_text())
 

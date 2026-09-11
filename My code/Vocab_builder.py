@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk
+from progress_data import record_word
 
 
 VOCABULARY_WORDS = [
@@ -209,6 +210,7 @@ class VocabularyBuilderPage(tk.Frame):
 
     def mark_known(self):
         word = VOCABULARY_WORDS[self.current_index]["word"]
+        record_word(word)
         self.status_label.config(text=f"Nice. '{word}' was added to words learned.")
         self.after(900, self.next_word)
 
